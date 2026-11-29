@@ -563,25 +563,25 @@ namespace gfx
 		void Setup() override
 		{
 			// Camera setup
-			camera.SetPosition({ 0.598f, 1.643f, -5.160f });
-			camera.SetFovAngle(45.f);
-			camera.Pitch(-0.2040f);
-			camera.Yaw(0.0930f);
+			camera.SetPosition({ 0.157f, 0.033f, -0.251f });
+			camera.SetFovAngle(45.0f);
+			camera.Pitch(0.0360f);
+			camera.Yaw(0.7200f);
 			// HDRI environment map
 			environment_map.emplace(EnvironmentMap{
-				.texture = Texture("resources/textures/hdri/papermill.hdr"),
-				.intensity = 1.0f,
-				.flip_horizontal = true });
+				.texture = Texture("resources/textures/hdri/monochrome_studio_04_4k.hdr"),
+				.intensity = .1f,
+				.rotation_degrees = 250.f });
 			// Directional lights (matching Khronos sample viewer defaults)
 			lights_factory.Create<Light>(Light{
-				.direction = Vector3(0.5f, -0.7071f, 0.5f).Normalized(),
+				.direction = Vector3(-0.64f, -0.44f, -0.88f).Normalized(),
 				.color = ColorRgba::White(),
-				.intensity = 2.f,
+				.intensity = 7.f,
 				.type = LightType::kDirectional });
 			/*lights_factory.Create<Light>(Light{
-				.direction = Vector3(-0.5f, 0.7071f, -0.5f).Normalized(),
+				.direction = Vector3(0.5f, -0.7071f, 0.5f).Normalized(),
 				.color = ColorRgba::White(),
-				.intensity = 1.f,
+				.intensity = 6.f,
 				.type = LightType::kDirectional });*/
 			// Load Ronin glTF
 			AssetLoader loader{};

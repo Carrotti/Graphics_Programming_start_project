@@ -393,3 +393,4 @@ build/msvc/.ninja_log
 build/msvc/CMakeFiles/CMakeConfigureLog.yaml
 build/msvc/CMakeFiles/common.ninja
 /.vscode
+/.venv
