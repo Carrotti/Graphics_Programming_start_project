@@ -1,14 +1,14 @@
+#ifndef SAMPLERS_HEADER
+#define SAMPLERS_HEADER
+
 #include <cmath>
 #include <algorithm>
 #include "brdfs.h"
-#ifndef SAMPLERS_HEADER
-#define SAMPLERS_HEADER
+#include "materials.h"
 
 
 namespace gfx
 {
-
-
 	struct HemisphereSample
 	{
 		Vector3 direction{};
@@ -152,9 +152,5 @@ namespace gfx
 		return { direction, PdfSpecularOrDiffuse(input, surface, direction )};
 	}
 }
-
-
-
-
 
 #endif //SAMPLERS_HEADER
