@@ -39,101 +39,20 @@ void Triangle::UpdateAABB()
 
 void TriangleMesh::UpdateAABB()
 {
-	if (!bounding_box.has_value()) bounding_box.emplace();
-	if (primitive_topology == PrimitiveTopology::kTriangleStrip)
-	{
-		std::cout << "idk this is a strip in TriangleMesh::UpdateAABB\n";
-		return;
-	}
-
 	const uint32_t nr_triangles{ static_cast<uint32_t>(indices.size()) / 3 };
-	//building arrays
-	bvh_tri_indices.clear();
-	bvh_tri_indices.resize(nr_triangles);
-	std::iota(bvh_tri_indices.begin(), bvh_tri_indices.end(), 0);
-	std::vector<Vector3> centroid_array(nr_triangles);
-	std::vector<AABB> AABB_array(nr_triangles);
-	//computing AABBs and centroids
-	for (uint32_t idx{}; idx < nr_triangles; ++idx)
+	bvh_data = std::make_shared<BvhData>();
+	bvh_data->triangles.resize(nr_triangles * 3);
+	for (uint32_t i = 0; i < nr_triangles * 3; ++i)
 	{
-		const Vector3 v0{ vertices[indices[3 * idx]].position };
-		const Vector3 v1{ vertices[indices[3 * idx + 1]].position };
-		const Vector3 v2{ vertices[indices[3 * idx + 2]].position };
-		centroid_array.at(idx) = (v0 + v1 + v2) / 3.f;
-		AABB_array.at(idx).ExpandToInclude(v0);
-		AABB_array.at(idx).ExpandToInclude(v1);
-		AABB_array.at(idx).ExpandToInclude(v2);
-		bounding_box.value().ExpandToInclude(AABB_array.at(idx));
+		const Vector4& p = vertices[indices[i]].position;
+		bvh_data->triangles[i] = tinybvh::bvhvec4(p.x, p.y, p.z, 0.f);
 	}
-	const uint32_t leaf_count = (nr_triangles + 3) / 4;
-	bvh_nodes.clear();
-	bvh_nodes.reserve(leaf_count * 2 - 1);
-	bvh_nodes.emplace_back();
-	CreateBVHNode(0, 0, nr_triangles, AABB_array, centroid_array);
-	return;
+	bvh_data->bvh.Build(bvh_data->triangles.data(), nr_triangles);
+
+	const auto& bvh = bvh_data->bvh;
+	bounding_box.emplace(Vector3(bvh.aabbMin.x, bvh.aabbMin.y, bvh.aabbMin.z),
+		Vector3(bvh.aabbMax.x, bvh.aabbMax.y, bvh.aabbMax.z));
 }
-
-void TriangleMesh::CreateBVHNode(
-	uint32_t node_idx, uint32_t first_tri, uint32_t tri_count,
-	const std::vector<AABB>& AABB_array,
-	const std::vector<Vector3>& centroid_array)
-{
-	BVHNode node{};
-
-	for (uint32_t bvh_idx{ first_tri }; bvh_idx < first_tri + tri_count; ++bvh_idx)
-	{
-		node.bounds.ExpandToInclude(AABB_array[bvh_tri_indices[bvh_idx]]);
-	}
-
-	if (tri_count <= 4)
-	{
-		//Create Leaf node
-		node.first_tri = first_tri;
-		node.tri_count = tri_count;
-
-		bvh_nodes[node_idx] = node;
-	}
-	else
-	{
-		//Create internal node
-		const uint32_t left_child_idx{ static_cast<uint32_t>(bvh_nodes.size()) };
-		node.left_child = left_child_idx;
-		bvh_nodes[node_idx] = node;
-
-		const Vector3 AABB_size{ node.bounds.GetSize() };
-		uint8_t axis{};
-
-		//x-axis greatest
-		if (AABB_size.x > AABB_size.y && AABB_size.x > AABB_size.z)
-			axis = 0;
-		//y-axis greatest
-		else if (AABB_size.y > AABB_size.z)
-			axis = 1;
-		//z-axis greatest
-		else
-			axis = 2;
-
-		uint32_t left_count = tri_count / 2;
-
-		// Partition the triangle indices so the first 'left_count' elements are on one side
-		std::nth_element(
-			bvh_tri_indices.begin() + first_tri,
-			bvh_tri_indices.begin() + first_tri + left_count,
-			bvh_tri_indices.begin() + first_tri + tri_count,
-			[axis, &centroid_array](uint32_t a, uint32_t b) {
-				return centroid_array[a][axis] < centroid_array[b][axis];
-			}
-		);
-
-		bvh_nodes.emplace_back();
-		bvh_nodes.emplace_back();
-
-		CreateBVHNode(left_child_idx, first_tri, left_count, AABB_array, centroid_array);
-		CreateBVHNode(left_child_idx + 1, first_tri + left_count, tri_count - left_count, AABB_array, centroid_array);
-	}
-}
-
-
 
 //--- AABB ---
 void AABB::ExpandToInclude(const Vector3& point)

@@ -119,6 +119,8 @@ ColorRgba SoftwarePathTracer::BvhDepthColor(const uint32_t depth)
 	return palette[depth % palette.size()];
 }
 
+
+// OLD BVH IMPLEMENTATION
 // Returns true (and the line color) if this pixel's ray crosses a box edge
 // in front of scene_t.
 bool SoftwarePathTracer::BoundingBoxOverlay(const Scene* scene, const Ray& view_ray, const float scene_t,
@@ -146,25 +148,29 @@ bool SoftwarePathTracer::BoundingBoxOverlay(const Scene* scene, const Ray& view_
 		if (mode == BoundingBoxMode::kObjects || prim->type != PrimitiveType::kTriangleMesh)
 			continue;
 		const TriangleMesh* mesh{ static_cast<const TriangleMesh*>(prim) };
-		if (mesh->bvh_nodes.empty()) continue;
+		if (!mesh->bvh_data) continue;
 
-		// Iterative BVH traversal (node index, depth), pruned by the current nearest hit.
 		std::array<std::pair<uint32_t, uint32_t>, 64> stack{};
 		int sp{ 0 };
 		stack[sp++] = { 0u, 0u };
 		while (sp > 0)
 		{
 			const auto [node_idx, depth] = stack[--sp];
-			const BVHNode& node{ mesh->bvh_nodes[node_idx] };
-
+			const tinybvh::BVH& bvh{ mesh->bvh_data->bvh };
+			const tinybvh::BVH::BVHNode& bvh_node{ bvh.bvhNode[node_idx] };
+			const AABB bounds(
+				{ bvh_node.aabbMin.x, bvh_node.aabbMin.y, bvh_node.aabbMin.z },
+				{ bvh_node.aabbMax.x, bvh_node.aabbMax.y, bvh_node.aabbMax.z }
+			);
+			
 			Ray cull_ray{ local_ray };
 			cull_ray.max = best_t;
-			if (!HitTestAABB(node.bounds, cull_ray)) continue;
+			if (!HitTestAABB(bounds, cull_ray)) continue;
 
-			const bool leaf{ node.IsLeaf() };
+			const bool leaf{ bvh_node.isLeaf() };
 			if (leaf || mode == BoundingBoxMode::kBvhAll)
 			{
-				if (BoxEdgeHit(node.bounds, local_ray, best_t, footprint_per_t, t))
+				if (BoxEdgeHit(bounds, local_ray, best_t, footprint_per_t, t))
 				{
 					best_t = t;
 					out_color = leaf ? ColorRgba(0.1f, 0.9f, 1.f) : BvhDepthColor(depth);
@@ -173,13 +179,14 @@ bool SoftwarePathTracer::BoundingBoxOverlay(const Scene* scene, const Ray& view_
 			}
 			if (!leaf && sp + 2 <= static_cast<int>(stack.size()))
 			{
-				stack[sp++] = { node.left_child, depth + 1 };
-				stack[sp++] = { node.left_child + 1, depth + 1 };
+				stack[sp++] = { bvh_node.leftFirst, depth + 1 };
+				stack[sp++] = { bvh_node.leftFirst + 1, depth + 1 };
 			}
 		}
 	}
 	return found;
 }
+
 
 ColorRgba SoftwarePathTracer::RenderDebugViews(const Ray& view_ray, const FrameData& frame_data, uint32_t& hash_state)
 {

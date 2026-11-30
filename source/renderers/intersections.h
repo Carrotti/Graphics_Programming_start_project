@@ -93,22 +93,26 @@ namespace gfx
 		}
 	}
 
-	[[maybe_unused]]
-	static bool HitTestTriangle(const Triangle& triangle, const Ray& ray,
-		RayHitRecord& hit_record, const bool ignore_hit_record = false, const bool reverse_culling = false)
+	static bool CullTriangle(const Vector3& normal, const Vector3& ray_direction, CullMode cull_mode, bool reverse_culling)
 	{
-		const float n_dot_v{ Vector3::Dot(triangle.normal, ray.direction) };
-		CullMode cull_mode{ triangle.cull_mode };
+		if (cull_mode == CullMode::kNoCulling) return false;
+		const float n_dot_v{ Vector3::Dot(normal, ray_direction) };
+		if (std::abs(n_dot_v) < std::numeric_limits<float>::epsilon()) return true; //parallel
 		if (reverse_culling)
 		{
 			if (cull_mode == CullMode::kBackFaceCulling) cull_mode = CullMode::kFrontFaceCulling;
 			else if (cull_mode == CullMode::kFrontFaceCulling) cull_mode = CullMode::kBackFaceCulling;
 		}
+		if (cull_mode == CullMode::kBackFaceCulling && n_dot_v > 0) return true;
+		if (cull_mode == CullMode::kFrontFaceCulling && n_dot_v < 0) return true;
+		return false;
+	}
 
-		if (std::abs(n_dot_v) < std::numeric_limits<float>::epsilon()) return false; //parallel
-		if (cull_mode == CullMode::kBackFaceCulling && n_dot_v > 0) return false;
-		if (cull_mode == CullMode::kFrontFaceCulling && n_dot_v < 0) return false;
-
+	[[maybe_unused]]
+	static bool HitTestTriangle(const Triangle& triangle, const Ray& ray,
+		RayHitRecord& hit_record, const bool ignore_hit_record = false, const bool reverse_culling = false)
+	{
+		if (CullTriangle(triangle.normal, ray.direction, triangle.cull_mode, reverse_culling)) return false;
 
 		//möller trumbone
 		const Vector3 e1{ triangle.v1 - triangle.v0 };
@@ -167,6 +171,46 @@ namespace gfx
 			hit_record.barycentric_coordinates = Vector2{ signed_areas_triangle[1] / area, signed_areas_triangle[2] / area };
 		}
 		return true*/
+	}
+
+	[[maybe_unused]]
+	static bool HitTestTriangleMesh(const TriangleMesh& triangle_mesh, const Ray& ray,
+		RayHitRecord& hit_record, const bool ignore_hit_record = false, const bool reverse_culling = false)
+	{
+		tinybvh::Ray r(
+			tinybvh::bvhvec3(ray.origin.x, ray.origin.y, ray.origin.z),
+			tinybvh::bvhvec3(ray.direction.x, ray.direction.y, ray.direction.z),
+			ray.max);
+		triangle_mesh.bvh_data->bvh.Intersect(r);
+
+		if (r.hit.t < ray.max && r.hit.t >= ray.min)
+		{
+			const uint32_t prim{ r.hit.prim };
+			const Vector3 v0{ triangle_mesh.vertices[triangle_mesh.indices[3 * prim]].position };
+			const Vector3 v1{ triangle_mesh.vertices[triangle_mesh.indices[3 * prim + 1]].position };
+			const Vector3 v2{ triangle_mesh.vertices[triangle_mesh.indices[3 * prim + 2]].position };
+			const Vector3 face_normal{ Vector3::Cross(v1 - v0, v2 - v0).Normalized() };
+			if (CullTriangle(face_normal, ray.direction, triangle_mesh.cull_mode, reverse_culling))
+			{
+				const float travelled{ r.hit.t + 1e-6f };
+				const Ray next_ray{ ray.origin + travelled * ray.direction, ray.direction, travelled, ray.max - travelled };
+				return HitTestTriangleMesh(triangle_mesh, next_ray, hit_record, ignore_hit_record, reverse_culling);
+			}
+			// r.hit.t, r.hit.u, r.hit.v, r.hit.prim
+			if (!ignore_hit_record)
+			{
+				hit_record.t = r.hit.t;
+				hit_record.ray = ray;
+				hit_record.vertex_indices = {
+					triangle_mesh.indices[3 * r.hit.prim],
+					triangle_mesh.indices[3 * r.hit.prim + 1],
+					triangle_mesh.indices[3 * r.hit.prim + 2]
+				};
+				hit_record.barycentric_coordinates = Vector2{ r.hit.u, r.hit.v };
+			}
+			return true;
+		}
+		return false;
 	}
 
 	[[maybe_unused]]

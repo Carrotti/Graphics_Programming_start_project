@@ -563,15 +563,38 @@ namespace gfx
 		void Setup() override
 		{
 			// Camera setup
-			camera.SetPosition({ 0.157f, 0.033f, -0.251f });
+			// --- very sharp angle
+			//camera.SetPosition({ 0.157f, 0.033f, -0.251f });
+			//camera.SetFovAngle(45.0f);
+			//camera.Pitch(0.0360f);
+			//camera.Yaw(0.7200f);
+			// --- side closeup
+			//camera.SetPosition({ 0.198f, 0.038f, -0.217f });
+			//camera.SetFovAngle(45.0f);
+			//camera.Pitch(0.0390f);
+			//camera.Yaw(0.9480f);
+			// --- other closeup
+			// camera.SetPosition({ 0.222f, 0.035f, -0.232f });
+			// camera.SetFovAngle(45.0f);
+			// camera.Pitch(0.0480f)
+			// camera.Yaw(0.8820f);
+			// --- frontal angle
+			camera.SetPosition({ 0.232f, 0.033f, -0.196f });
 			camera.SetFovAngle(45.0f);
-			camera.Pitch(0.0360f);
-			camera.Yaw(0.7200f);
+			camera.Pitch(0.0150f);
+			camera.Yaw(1.0650f);
 			// HDRI environment map
-			environment_map.emplace(EnvironmentMap{
+			// --- skylit_garage
+			//environment_map.emplace(EnvironmentMap{
+			//	.texture = Texture("resources/textures/hdri/skylit_garage_4k.hdr"),
+			//	.intensity = .4f,
+			//	.rotation_degrees = 55.f });
+			// --- monochrome studio 4
+			 environment_map.emplace(EnvironmentMap{
 				.texture = Texture("resources/textures/hdri/monochrome_studio_04_4k.hdr"),
-				.intensity = .1f,
-				.rotation_degrees = 250.f });
+				.intensity = .2f,
+				.rotation_degrees = 250.f
+			 });
 			// Directional lights (matching Khronos sample viewer defaults)
 			lights_factory.Create<Light>(Light{
 				.direction = Vector3(-0.64f, -0.44f, -0.88f).Normalized(),

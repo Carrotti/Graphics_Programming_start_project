@@ -39,10 +39,10 @@ namespace gfx
 		Factory<Material> materials_factory{ Factory<Material>() };
 		Factory<Texture> textures_factory{ Factory<Texture>() };
 		Factory<Light> lights_factory{ Factory<Light>() };
-		std::vector<SceneObject> objects{ };
-		Camera camera{ };
+		std::vector<SceneObject> objects{};
+		Camera camera{};
 		ColorRgba background_color{ ColorRgba::Black() };
-		std::optional<EnvironmentMap> environment_map{ };
+		std::optional<EnvironmentMap> environment_map{};
 		bool scene_changed{ true };
 
 		Scene() = default;
@@ -79,7 +79,7 @@ namespace gfx
 		bool SceneClosestHitTest(const Ray& ray,
 			RayHitRecord& closest_hit, bool ignore_record = false, bool reverse_culling = false) const
 		{
-			[[maybe_unused]] const bool culling_flag{ reverse_culling || ignore_record };
+			const bool culling_flag{ reverse_culling || ignore_record };
 
 			bool did_hit_anything{ false };
 			for (int object_index{}; object_index < objects.size(); ++object_index)
@@ -100,85 +100,44 @@ namespace gfx
 
 				RayHitRecord candidate_closest_hit{};
 				bool did_hit{ false };
-				if (prim->type != PrimitiveType::kTriangleMesh)
+				switch (prim->type)
 				{
-					switch (prim->type)
-					{
-					case PrimitiveType::kSphere:
-					{
-						const Sphere* sphere{ primitives_factory.GetAs<Sphere>(object.primitive_index) };
-						did_hit = HitTestSphere(*sphere, transformed_ray, candidate_closest_hit, ignore_record, culling_flag);
-						break;
-					}
-					case PrimitiveType::kPlane:
-					{
-						const Plane* plane{ primitives_factory.GetAs<Plane>(object.primitive_index) };
-						did_hit = HitTestPlane(*plane, transformed_ray, candidate_closest_hit, ignore_record, culling_flag);
-						break;
-					}
-					case PrimitiveType::kTriangle:
-					{
-						const Triangle* triangle{ primitives_factory.GetAs<Triangle>(object.primitive_index) };
-						did_hit = HitTestTriangle(*triangle, transformed_ray, candidate_closest_hit, ignore_record, culling_flag);
-						break;
-					}
-					}
-					if (did_hit) did_hit_anything = true;
-					if (did_hit && candidate_closest_hit.t < closest_hit.t && !ignore_record)
-					{
-						candidate_closest_hit.object_index = object_index;
-						closest_hit = candidate_closest_hit;
-					}
+				case PrimitiveType::kSphere:
+				{
+					const Sphere* sphere{ primitives_factory.GetAs<Sphere>(object.primitive_index) };
+					did_hit = HitTestSphere(*sphere, transformed_ray, candidate_closest_hit, ignore_record, culling_flag);
+					break;
 				}
-				else
+				case PrimitiveType::kPlane:
+				{
+					const Plane* plane{ primitives_factory.GetAs<Plane>(object.primitive_index) };
+					did_hit = HitTestPlane(*plane, transformed_ray, candidate_closest_hit, ignore_record, culling_flag);
+					break;
+				}
+				case PrimitiveType::kTriangle:
+				{
+					const Triangle* triangle{ primitives_factory.GetAs<Triangle>(object.primitive_index) };
+					did_hit = HitTestTriangle(*triangle, transformed_ray, candidate_closest_hit, ignore_record, culling_flag);
+					break;
+				}
+				case PrimitiveType::kTriangleMesh:
 				{
 					const TriangleMesh* triangle_mesh{ primitives_factory.GetAs<TriangleMesh>(object.primitive_index) };
-					if (triangle_mesh->bvh_nodes.empty()) continue;
-					std::stack<uint32_t> idx_stack{};
-					idx_stack.push(0);
-					while (!idx_stack.empty())
-					{
-						const uint32_t node_idx{ idx_stack.top() };
-						idx_stack.pop();
-						const BVHNode& node{ triangle_mesh->bvh_nodes[node_idx] };
-						if (!HitTestAABB(node.bounds, transformed_ray)) continue;
-						if (node.IsLeaf())
-						{
-							//test triangles
-							for (uint32_t bvh_idx{ node.first_tri }; bvh_idx < node.first_tri + node.tri_count; ++bvh_idx)
-							{
-								uint32_t tri_idx{ triangle_mesh->bvh_tri_indices[bvh_idx] };
-								Triangle triangle(
-									triangle_mesh->vertices[triangle_mesh->indices[3 * tri_idx]].position,
-									triangle_mesh->vertices[triangle_mesh->indices[3 * tri_idx + 1]].position,
-									triangle_mesh->vertices[triangle_mesh->indices[3 * tri_idx + 2]].position,
-									triangle_mesh->cull_mode
-								);
-								did_hit = HitTestTriangle(triangle, transformed_ray, candidate_closest_hit, ignore_record, culling_flag);
-								if (did_hit) did_hit_anything = true;
-								if (did_hit && candidate_closest_hit.t < closest_hit.t && !ignore_record)
-								{
-									closest_hit = candidate_closest_hit;
-									closest_hit.object_index = object_index;
-									closest_hit.vertex_indices = {
-										triangle_mesh->indices[3 * tri_idx],
-										triangle_mesh->indices[3 * tri_idx + 1],
-										triangle_mesh->indices[3 * tri_idx + 2]
-									};
-								}
-							}
-						}
-						else
-						{
-							idx_stack.push(node.left_child);
-							idx_stack.push(node.left_child + 1);
-						}
-					}
+					did_hit = HitTestTriangleMesh(*triangle_mesh, transformed_ray, candidate_closest_hit, ignore_record, culling_flag);
+					break;
+				}
+				}
+				if (did_hit) did_hit_anything = true;
+				if (did_hit && candidate_closest_hit.t < closest_hit.t && !ignore_record)
+				{
+					closest_hit = candidate_closest_hit;
+					closest_hit.object_index = object_index;
 				}
 			}
 			return did_hit_anything;
 		}
 	};
+
 
 	class SceneManager final
 	{

@@ -21,6 +21,7 @@
 #include <vector3.h>
 #include <color.h>
 #include <vector4.h>
+#include <tiny_bvh.h>
 
 namespace gfx
 {
@@ -288,9 +289,12 @@ namespace gfx
 		CullMode cull_mode{ CullMode::kBackFaceCulling };
 		PrimitiveTopology primitive_topology{ PrimitiveTopology::kTriangleList };
 
-		// BVH acceleration structure (built during UpdateAABB)
-		std::vector<BVHNode> bvh_nodes{};
-		std::vector<uint32_t> bvh_tri_indices{}; // Reordered triangle indices into the BVH
+		struct BvhData final
+		{
+			std::vector<tinybvh::bvhvec4> triangles{};
+			tinybvh::BVH bvh{};
+		};
+		std::shared_ptr<BvhData> bvh_data{};
 
 		TriangleMesh() : Primitive(PrimitiveType::kTriangleMesh) {}
 		TriangleMesh(const std::vector<Vertex>& vertices, const std::vector<uint32_t>& indices,
