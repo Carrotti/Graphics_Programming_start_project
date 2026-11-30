@@ -154,7 +154,7 @@ bool SoftwarePathTracer::BoundingBoxOverlay(const Scene* scene, const Ray& view_
 		while (sp > 0)
 		{
 			const auto [node_idx, depth] = stack[--sp];
-			const tinybvh::BVH& bvh{ mesh->bvh_data->bvh };
+			const tinybvh::BVH& bvh{ mesh->bvh_data->bvh.bvh4.bvh }; // this is a weird line
 			const tinybvh::BVH::BVHNode& bvh_node{ bvh.bvhNode[node_idx] };
 			const AABB bounds(
 				{ bvh_node.aabbMin.x, bvh_node.aabbMin.y, bvh_node.aabbMin.z },

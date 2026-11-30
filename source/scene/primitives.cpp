@@ -48,6 +48,11 @@ void TriangleMesh::UpdateAABB()
 		const Vector4& p = vertices[indices[i]].position;
 		bvh_data->triangles[i] = tinybvh::bvhvec4(p.x, p.y, p.z, 0.f);
 	}
+	// faster settings but assumes no animation
+	auto& s = bvh_data->bvh.settings;
+	s.useSpatialSplits = true;
+	s.postOptimize = true;
+	s.optimizeIterations = 25;
 	bvh_data->bvh.Build(bvh_data->triangles.data(), nr_triangles);
 
 	const auto& bvh = bvh_data->bvh;

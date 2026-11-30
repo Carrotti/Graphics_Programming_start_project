@@ -283,7 +283,7 @@ namespace gfx
 		struct BvhData final
 		{
 			std::vector<tinybvh::bvhvec4> triangles{};
-			tinybvh::BVH bvh{};
+			tinybvh::BVH4_CPU bvh{};
 		};
 		std::shared_ptr<BvhData> bvh_data{};
 
