@@ -1,4 +1,5 @@
 #include "software_path_tracer.h"
+#include "intersections.h"
 
 using namespace gfx;
 
@@ -194,7 +195,7 @@ ColorRgba SoftwarePathTracer::ShadowTransmittance(const Ray& shadow_ray, const S
 	ColorRgba transmittance{ ColorRgba::White() };
 	Ray ray{ shadow_ray };
 	RayHitRecord hit{};
-	while (scene->SceneClosestHitTest(ray, hit, false, true))
+	while (SceneClosestHitTest(scene, ray, hit, false, true))
 	{
 		ShadingInput shading_input{ ConstructShadingInput(hit) };
 		const uint32_t obj_idx{ hit.object_index };

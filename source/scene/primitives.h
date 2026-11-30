@@ -70,15 +70,6 @@ namespace gfx
 		[[nodiscard]] bool IsValid() const;
 	};
 
-	struct BVHNode final
-	{
-		AABB bounds{};
-		uint32_t left_child{ 0 };
-		uint32_t first_tri{ 0 };
-		uint32_t tri_count{ 0 };
-		[[nodiscard]] bool IsLeaf() const { return tri_count > 0; }
-	};
-
 	//--- Base Primitive ---
 	enum class PrimitiveType : uint8_t
 	{
@@ -328,7 +319,6 @@ namespace gfx
 		}
 
 		void UpdateAABB() override;
-		void CreateBVHNode(uint32_t node_idx, uint32_t first_tri, uint32_t tri_count, const std::vector<AABB>& AABB_array, const std::vector<Vector3>& centroid_array);
 	};
 }
 

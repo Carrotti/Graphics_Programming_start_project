@@ -15,6 +15,8 @@
 #define USE_CPU_SURFACE 1
 #endif
 
+#define TINYBVH_IMPLEMENTATION
+
 //--- Standard Includes ---
 #include <iostream>
 #include <iomanip>
@@ -170,7 +172,7 @@ namespace
 int main(int, char**)
 {
 	// Specify settings.
-//#define _LOW_RES_RENDER
+#define _LOW_RES_RENDER
 #define _FULL_HD_RENDER
 #define _2K_RENDER
 #if defined(_LOW_RES_RENDER)

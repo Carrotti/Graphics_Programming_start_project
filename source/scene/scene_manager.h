@@ -13,7 +13,6 @@
 #include <matrix.h>
 #include <texture.h>
 #include <factory.h>
-#include <intersections.h>
 #include <stack>
 
 namespace gfx
@@ -75,69 +74,7 @@ namespace gfx
 			}
 			return count;
 		}
-
-		bool SceneClosestHitTest(const Ray& ray,
-			RayHitRecord& closest_hit, bool ignore_record = false, bool reverse_culling = false) const
-		{
-			const bool culling_flag{ reverse_culling || ignore_record };
-
-			bool did_hit_anything{ false };
-			for (int object_index{}; object_index < objects.size(); ++object_index)
-			{
-				const SceneObject& object{ objects[object_index] };
-				const Primitive* prim{ primitives_factory.Get(object.primitive_index) };
-				if (prim == nullptr) continue;
-				const Ray& transformed_ray{
-					object.instance_transformation.has_value() ?
-					object.instance_transformation->TransformRay(ray) :
-					ray
-				};
-
-				if (prim->bounding_box.has_value())
-				{
-					if (!HitTestAABB(prim->bounding_box.value(), transformed_ray)) continue;
-				}
-
-				RayHitRecord candidate_closest_hit{};
-				bool did_hit{ false };
-				switch (prim->type)
-				{
-				case PrimitiveType::kSphere:
-				{
-					const Sphere* sphere{ primitives_factory.GetAs<Sphere>(object.primitive_index) };
-					did_hit = HitTestSphere(*sphere, transformed_ray, candidate_closest_hit, ignore_record, culling_flag);
-					break;
-				}
-				case PrimitiveType::kPlane:
-				{
-					const Plane* plane{ primitives_factory.GetAs<Plane>(object.primitive_index) };
-					did_hit = HitTestPlane(*plane, transformed_ray, candidate_closest_hit, ignore_record, culling_flag);
-					break;
-				}
-				case PrimitiveType::kTriangle:
-				{
-					const Triangle* triangle{ primitives_factory.GetAs<Triangle>(object.primitive_index) };
-					did_hit = HitTestTriangle(*triangle, transformed_ray, candidate_closest_hit, ignore_record, culling_flag);
-					break;
-				}
-				case PrimitiveType::kTriangleMesh:
-				{
-					const TriangleMesh* triangle_mesh{ primitives_factory.GetAs<TriangleMesh>(object.primitive_index) };
-					did_hit = HitTestTriangleMesh(*triangle_mesh, transformed_ray, candidate_closest_hit, ignore_record, culling_flag);
-					break;
-				}
-				}
-				if (did_hit) did_hit_anything = true;
-				if (did_hit && candidate_closest_hit.t < closest_hit.t && !ignore_record)
-				{
-					closest_hit = candidate_closest_hit;
-					closest_hit.object_index = object_index;
-				}
-			}
-			return did_hit_anything;
-		}
 	};
-
 
 	class SceneManager final
 	{

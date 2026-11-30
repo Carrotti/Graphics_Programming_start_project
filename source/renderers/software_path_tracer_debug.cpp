@@ -1,4 +1,5 @@
 #include "software_path_tracer.h"
+#include "intersections.h"
 
 using namespace gfx;
 
@@ -119,10 +120,7 @@ ColorRgba SoftwarePathTracer::BvhDepthColor(const uint32_t depth)
 	return palette[depth % palette.size()];
 }
 
-
-// OLD BVH IMPLEMENTATION
-// Returns true (and the line color) if this pixel's ray crosses a box edge
-// in front of scene_t.
+// return true if ray hit bounding box in front of scene_t, and set out_color to the overlay color
 bool SoftwarePathTracer::BoundingBoxOverlay(const Scene* scene, const Ray& view_ray, const float scene_t,
 	const float footprint_per_t, const BoundingBoxMode mode, ColorRgba& out_color)
 {
@@ -191,7 +189,7 @@ bool SoftwarePathTracer::BoundingBoxOverlay(const Scene* scene, const Ray& view_
 ColorRgba SoftwarePathTracer::RenderDebugViews(const Ray& view_ray, const FrameData& frame_data, uint32_t& hash_state)
 {
 	RayHitRecord closest_hit_record{};
-	const bool did_hit{ frame_data.scene->SceneClosestHitTest(view_ray, closest_hit_record) };
+	const bool did_hit{ SceneClosestHitTest(frame_data.scene, view_ray, closest_hit_record) };
 	if (context_->debug_params.bounding_box_mode != BoundingBoxMode::kOff)
 	{
 		const float footprint_per_t{ 2.f * frame_data.FOV / static_cast<float>(frame_data.height) };

@@ -40,6 +40,7 @@ void Triangle::UpdateAABB()
 void TriangleMesh::UpdateAABB()
 {
 	const uint32_t nr_triangles{ static_cast<uint32_t>(indices.size()) / 3 };
+	if (nr_triangles == 0) return;
 	bvh_data = std::make_shared<BvhData>();
 	bvh_data->triangles.resize(nr_triangles * 3);
 	for (uint32_t i = 0; i < nr_triangles * 3; ++i)

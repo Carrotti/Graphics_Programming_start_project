@@ -1,5 +1,6 @@
 #include "software_path_tracer.h"
 #include "samplers.h"
+#include "intersections.h"
 
 using namespace gfx;
 
@@ -44,7 +45,7 @@ ColorRgba SoftwarePathTracer::TracePath(const Ray& ray, const Scene* scene, uint
 	while (bounce < max_bounces)
 	{
 		RayHitRecord hit{};
-		if (!scene->SceneClosestHitTest(current_ray, hit, false, medium.inside))
+		if (!SceneClosestHitTest(scene, current_ray, hit, false, medium.inside))
 		{
 			accumulated_color += throughput * EnvironmentRadiance(scene, current_ray.direction);
 			break;
