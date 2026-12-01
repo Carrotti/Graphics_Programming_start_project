@@ -15,8 +15,6 @@
 #define USE_CPU_SURFACE 1
 #endif
 
-#define TINYBVH_IMPLEMENTATION
-
 //--- Standard Includes ---
 #include <iostream>
 #include <iomanip>
