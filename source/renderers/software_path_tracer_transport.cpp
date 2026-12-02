@@ -1,6 +1,7 @@
 #include "software_path_tracer.h"
 #include "samplers.h"
 #include "intersections.h"
+#include <algorithm>
 
 using namespace gfx;
 
@@ -59,12 +60,15 @@ ColorRgba SoftwarePathTracer::TracePath(const Ray& ray, const Scene* scene, uint
 		shading_input.world_normal = surface.shading_normal;
 		surface.roughness = std::max(surface.roughness, 0.01f);
 
+
+		// Skip alpha
 		if (IsAlphaSkipped(surface, hash_state))
 		{
 			current_ray.origin += current_ray.direction * (hit.t + 0.001f);
 			continue;
 		}
 
+		// Beer Lambert
 		if (medium.inside && medium.attenuation_distance < std::numeric_limits<float>::max())
 		{
 			const float exp{ hit.t / medium.attenuation_distance };
@@ -74,9 +78,13 @@ ColorRgba SoftwarePathTracer::TracePath(const Ray& ray, const Scene* scene, uint
 				std::pow(medium.attenuation_color.b, exp));
 		}
 
-		if (surface.transmission <= 0.f)
+		// NEE: Direct illumination
+		// only for opaque, this is a limitation
+		const bool is_transmissive{ surface.transmission > 0.f };
+		if (!is_transmissive)
 			accumulated_color += throughput * DirectIllumination(shading_input, surface, material, scene, hash_state);
 
+		// Russian roulette termination
 		if (bounce >= 3)
 		{
 			const float survival_probability{ std::clamp(throughput.Luminance(), 0.05f, 0.95f) };
@@ -85,8 +93,9 @@ ColorRgba SoftwarePathTracer::TracePath(const Ray& ray, const Scene* scene, uint
 			throughput *= 1 / survival_probability;
 		}
 
+		// Sample next bounce
 		BounceSample bounce_sample{};
-		if (surface.transmission > 0.f)
+		if (is_transmissive)
 		{
 			bounce_sample = SampleReflectOrRefract(shading_input, surface, medium, hash_state);
 		}
@@ -115,10 +124,12 @@ ColorRgba SoftwarePathTracer::TracePath(const Ray& ray, const Scene* scene, uint
 			bounce_sample.direction = sample.direction;
 			bounce_sample.weight = CalcBrdf(material, shading_input, surface) * n_dot_l / sample.pdf;
 		}
-
+		
 		throughput *= bounce_sample.weight;
+		// Apply ambient occlusion
 		throughput *= std::clamp(surface.occlusion, 0.f, 1.f);
 
+		// Start next ray from correct side of the surface
 		const bool same_side_as_normal{ Vector3::Dot(bounce_sample.direction, shading_input.world_normal) > 0.f };
 
 		current_ray = Ray
