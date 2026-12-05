@@ -138,6 +138,27 @@ namespace gfx
 				context.logger->LogInfo("camera.Yaw({:.4f}f);", yaw);
 			}
 		} });
+		bindings.push_back({ SDL_SCANCODE_EQUALS, "=: Increase Samples Per Pixel per frame (max 64)",[&context]()
+		{
+			context.debug_params.samples_per_pixel = std::min(context.debug_params.samples_per_pixel + 1u, 64u);
+			context.logger->LogInfo("Samples Per Pixel: {}", context.debug_params.samples_per_pixel);
+		} });
+		bindings.push_back({ SDL_SCANCODE_MINUS, "-: Decrease Samples Per Pixel per frame (min 1)",[&context]()
+		{
+			context.debug_params.samples_per_pixel = std::max(context.debug_params.samples_per_pixel - 1u, 1u);
+			context.logger->LogInfo("Samples Per Pixel: {}", context.debug_params.samples_per_pixel);
+		} });
+		bindings.push_back({ SDL_SCANCODE_LEFTBRACKET, "[: Decrease Max Bounces (min 1)",[&context]()
+		{
+			context.debug_params.max_bounces = std::max(context.debug_params.max_bounces - 1u, 1u);
+			context.logger->LogInfo("Max Bounces: {}", context.debug_params.max_bounces);
+		} });
+		bindings.push_back({ SDL_SCANCODE_RIGHTBRACKET, "]: Increase Max Bounces (max 32)",[&context]()
+		{
+			context.debug_params.max_bounces = std::min(context.debug_params.max_bounces + 1u, 32u);
+			context.logger->LogInfo("Max Bounces: {}", context.debug_params.max_bounces);
+		} });
+
 
 		return bindings;
 	}

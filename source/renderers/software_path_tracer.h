@@ -42,6 +42,7 @@ namespace gfx
 			const Scene* scene{};
 			const Matrix& camera_view{};
 		};
+		ColorRgba RenderSample(uint32_t pixel_idx, uint32_t px, uint32_t py, const FrameData& frame_data, uint32_t& hash_state);
 		void PerPixelRender(uint32_t pixel_idx, const FrameData& frame_data);
 		uint32_t next_pixel_index_{ 0 };
 		uint32_t pass_done_{ 0 };
@@ -80,6 +81,7 @@ namespace gfx
 		SamplingStrategy last_sampling_strategy_{ SamplingStrategy::kCosine };
 		ToneMapOperator last_tone_map{};
 		BoundingBoxMode last_bbox_mode_{};
+		uint32_t last_max_bounces_{};
 
 		static constexpr float kWireframeLineWidthPx{ 1.5f };
 		static constexpr float kBoxLineWidthPx{ 1.5f };

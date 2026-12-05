@@ -61,7 +61,8 @@ void SoftwarePathTracer::Render()
 		current_vis_mode != last_vis_mode_ ||
 		current_sampling != last_sampling_strategy_ ||
 		current_tone_map != last_tone_map ||
-		current_bounding_box_mode != last_bbox_mode_)
+		current_bounding_box_mode != last_bbox_mode_ ||
+		debug_params.max_bounces != last_max_bounces_)
 	{
 		context_->debug_params.accumulated_samples = 0;
 		accumulation_buffer_.assign(total_indices, ColorRgba::Black());
@@ -69,6 +70,7 @@ void SoftwarePathTracer::Render()
 		last_sampling_strategy_ = current_sampling;
 		last_tone_map = current_tone_map;
 		last_bbox_mode_ = current_bounding_box_mode;
+		last_max_bounces_ = debug_params.max_bounces;
 		pass_done_ = 0;
 	}
 
@@ -126,25 +128,12 @@ void SoftwarePathTracer::Render()
 	if (pass_done_ >= total_indices)
 	{
 		pass_done_ = 0;
-		++context_->debug_params.accumulated_samples;
+		context_->debug_params.accumulated_samples += debug_params.samples_per_pixel;
 	}
 }
 
-void gfx::SoftwarePathTracer::PerPixelRender(uint32_t pixel_idx, const FrameData& frame_data)
+ColorRgba SoftwarePathTracer::RenderSample(uint32_t pixel_idx, uint32_t px, uint32_t py, const FrameData& frame_data, uint32_t& hash_state)
 {
-	uint32_t hash_state{ LowBias32(pixel_idx ^ (context_->debug_params.accumulated_samples * 2654435761u)) };
-
-	const uint32_t px{ pixel_idx % frame_data.width };
-	const uint32_t py{ pixel_idx / frame_data.width };
-
-	//middle pixel breakpoint spot
-#ifdef _DEBUG
-	if (px == frame_data.width / 2 && py == frame_data.height / 2)
-	{
-		std::cout << "Middle pixel reached at (" << px << ", " << py << ")" << std::endl;
-	}
-#endif
-
 	//calculate ray using NDC
 	const Vector2 jitter{ GenerateSubpixelJitter(pixel_idx, hash_state) };
 	const float x_ndc{ (2.f * ((static_cast<float>(px) + jitter.x) / frame_data.width) - 1.f) * frame_data.aspect_ratio * frame_data.FOV };
@@ -156,23 +145,37 @@ void gfx::SoftwarePathTracer::PerPixelRender(uint32_t pixel_idx, const FrameData
 	ColorRgba sample_color{};
 	if (context_->debug_params.visualization_mode == VisualizationMode::kNone
 		|| context_->debug_params.visualization_mode == VisualizationMode::kBounceCount)
-		sample_color = TracePath(view_ray, frame_data.scene, hash_state);
+		sample_color = TracePath(view_ray, frame_data.scene, hash_state, context_->debug_params.max_bounces);
 	else
 		sample_color = RenderDebugViews(view_ray, frame_data, hash_state);
 
 	if (!std::isfinite(sample_color.r) || !std::isfinite(sample_color.g) ||
 		!std::isfinite(sample_color.b) || !std::isfinite(sample_color.a))
-		sample_color = ColorRgba::Black();
+		return ColorRgba::Black();
+	return sample_color;
+}
 
-	accumulation_buffer_[pixel_idx] += sample_color;
+void SoftwarePathTracer::PerPixelRender(uint32_t pixel_idx, const FrameData& frame_data)
+{
+	const DebugParams& debug_params{ context_->debug_params };
+	const uint32_t samples_per_pixel{ std::max(debug_params.samples_per_pixel, 1u) };
+	uint32_t hash_state{ LowBias32(pixel_idx ^ (debug_params.accumulated_samples * 2654435761u)) };
+	const uint32_t px{ pixel_idx % frame_data.width };
+	const uint32_t py{ pixel_idx / frame_data.width };
 
-	const float inv_frames{ 1.f / static_cast<float>(context_->debug_params.accumulated_samples + 1.f) };
-	ColorRgba final_color{ accumulation_buffer_[pixel_idx] * inv_frames };
-
-	if (context_->debug_params.visualization_mode == VisualizationMode::kNone ||
-		context_->debug_params.visualization_mode == VisualizationMode::kDirectOnly)
+	for (uint32_t s{}; s < samples_per_pixel; ++s)
 	{
-		final_color = final_color.Tonemap(context_->debug_params.tone_map_operator);
+		accumulation_buffer_[pixel_idx] += RenderSample(pixel_idx, px, py, frame_data, hash_state);
+	}
+
+	const float total_samples{ static_cast<float>((debug_params.accumulated_samples + samples_per_pixel)) };
+	ColorRgba final_color{ accumulation_buffer_[pixel_idx] * (1.f / total_samples) };
+
+
+	if (debug_params.visualization_mode == VisualizationMode::kNone ||
+		debug_params.visualization_mode == VisualizationMode::kDirectOnly)
+	{
+		final_color = final_color.Tonemap(debug_params.tone_map_operator);
 		final_color = final_color.ToSrgb();
 	}
 

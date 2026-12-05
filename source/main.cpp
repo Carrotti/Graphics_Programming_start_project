@@ -184,7 +184,7 @@ int main(int, char**)
 	constexpr uint32_t height{ 1440 };
 #endif
 
-	const char* window_title{ "Graphics Programming - Warre Wauters" };
+	const char* window_title{ "Warre Wauters" };
 
 	// Create context and construct objects.
 	Context context{};
