@@ -276,6 +276,11 @@ void gfx::HardwareRasterizer::CreateGLContext()
 		return;
 	}
 	gl_context_ = static_cast<void*>(gl_context);
+
+	// uncap fps
+	if (!SDL_GL_SetSwapInterval(0)) // 0 = no vsync, 1 = vsync, -1 = adaptive
+		context_->logger->LogWarning("[HW Rasterizer] Could not disable vsync: {}", SDL_GetError());
+
 	context_->logger->LogInfo("[HW Rasterizer] OpenGL context created (SDL).");
 }
 
